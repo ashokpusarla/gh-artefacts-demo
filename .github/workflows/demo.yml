@@ -38,6 +38,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: build-artifacts
+          path: dist
       - name: display content of dist folder
         run: ls dist
       - name: Deploy website
