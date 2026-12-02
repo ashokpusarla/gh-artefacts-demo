@@ -18,6 +18,8 @@ jobs:
   build:
     needs: test
     runs-on: ubuntu-latest
+    outputs:
+      script_file: ${{ steps.publish_js_filename.outputs.js_filename }}
     steps:
       - name: Get code
         uses: actions/checkout@v4
@@ -25,6 +27,17 @@ jobs:
         run: npm ci
       - name: Build website
         run: npm run build
+      - name: Publish JS filename
+        id: publish_js_filename
+        shell: bash
+        run: |
+          js_filename=$(find dist/assets -maxdepth 1 -type f -name '*.js' -exec basename {} \; | head -n 1)
+          if [ -z "$js_filename" ]; then
+            echo "No generated JavaScript file found in dist/assets" >&2
+            exit 1
+          fi
+          echo "js_filename=$js_filename" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "$js_filename" > dist/assets/js-filenames.txt
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -41,5 +54,8 @@ jobs:
           path: dist
       - name: display content of dist folder
         run: ls dist
+      - name: Output JS filename
+        run: |
+          echo "JS filename: ${{ needs.build.outputs.script_file }}"
       - name: Deploy website
         run: echo "Deploying..."
